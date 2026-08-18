@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HireZen AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#071029; --muted:#9aa4b2; --accent:#6ee7b7; --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;background:linear-gradient(180deg,#071029 0%, #071a2b 100%);
+      color:#e6eef6;font-family:'Inter',system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+      display:flex;align-items:center;justify-content:center;padding:20px;
+    }
+    .app{width:100%;max-width:920px;height:90vh;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;box-shadow:0 10px 40px rgba(2,6,23,0.6);overflow:hidden;display:flex;flex-direction:column}
+    .app-header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid rgba(255,255,255,0.03)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#0ea5a4,#06b6d4);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 6px 18px rgba(6,182,212,0.12)}
+    .brand h1{margin:0;font-size:18px}
+    .subtitle{margin:0;color:var(--muted);font-size:12px}
+    .chat{
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  padding:18px;
+  gap:12px;
+}
+    .messages{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding-right:8px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  scroll-behavior:smooth;
+}
+    .msg-row{display:flex;align-items:flex-end;gap:10px}
+    .msg-row.bot{justify-content:flex-start}
+    .msg-row.user{justify-content:flex-end}
+    .avatar{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#111827,#0b1220);display:flex;align-items:center;justify-content:center;font-size:20px;border:1px solid rgba(255,255,255,0.03)}
+    .bubble{max-width:78%;padding:12px 14px;border-radius:12px;background:linear-gradient(180deg,#111827,#0b1220);color:#e6eef6;box-shadow:0 6px 18px rgba(2,6,23,0.45);position:relative;line-height:1.4;font-size:14px}
+    .msg-row.user .bubble{background:linear-gradient(135deg,#0ea5a4,#06b6d4);color:#042027;border-bottom-right-radius:4px}
+    .time{font-size:11px;color:rgba(255,255,255,0.45);margin-top:8px;text-align:right}
+    .composer{
+  flex-shrink:0;
+  padding-top:10px;
+  border-top:1px solid rgba(255,255,255,0.08);
+  background:#071a2b;
+}
+    .input-wrap{display:flex;gap:10px}
+    input[type="text"]{flex:1;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit;font-size:14px;outline:none}
+    input[type="text"]::placeholder{color:rgba(255,255,255,0.35)}
+    .btn{padding:10px 14px;border-radius:10px;border:0;background:transparent;color:inherit;cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,#06b6d4,#0ea5a4);color:#042027;font-weight:600}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:8px}
+    .quick-prompts{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.02);padding:8px 12px;border-radius:999px;color:var(--muted);cursor:pointer;font-size:13px}
+    .footer-note{font-size:12px;color:var(--muted);text-align:center;padding:8px}
+    @media (max-width:600px){.app{height:100vh;border-radius:0}.bubble{max-width:86%}}
+  </style>
+</head>
+<body>
+  <main class="app" role="main">
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo">🌐</div>
+        <div>
+          <h1>HireZen AI</h1>
+          <p class="subtitle">practice • improve • get hired</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="clearBtn" class="btn ghost" title="Clear conversation">Clear</button>
+      </div>
+    </header>
+
+    <section id="chat" class="chat">
+      <div id="messages" class="messages" aria-live="polite"></div>
+
+      <div id="quickPrompts" class="quick-prompts" style="margin-top:6px">
+        <button class="chip">Tell me a common behavioral question</button>
+        <button class="chip">Ask a technical question</button>
+        <button class="chip">Give feedback on my answer</button>
+      </div>
+
+      <form id="composer" class="composer" autocomplete="off">
+        <div class="input-wrap">
+          <input id="userInput" type="text" placeholder="Type your answer or question..." />
+          <button id="sendBtn" class="btn primary" type="submit">Send</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <template id="msg-user">
+    <div class="msg-row user">
+      <div class="bubble">
+        <div class="text"></div>
+        <div class="time"></div>
+      </div>
+    </div>
+  </template>
+
+  <template id="msg-bot">
+    <div class="msg-row bot">
+      <div class="avatar">🤖</div>
+      <div class="bubble">
+        <div class="text"></div>
+        <div class="time"></div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+  
+
+    const messagesEl = document.getElementById("messages");
+    const userInput = document.getElementById("userInput");
+    const composer = document.getElementById("composer");
+    const clearBtn = document.getElementById("clearBtn");
+    const quickPrompts = document.getElementById("quickPrompts");
+    const templates = { user: document.getElementById("msg-user").content, bot: document.getElementById("msg-bot").content };
+
+    function timeNow(){ const d=new Date(); return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+
+    function appendMessage(kind, text){
+      const tpl = templates[kind].cloneNode(true);
+      tpl.querySelector(".text").textContent = text;
+      tpl.querySelector(".time").textContent = timeNow();
+      messagesEl.appendChild(tpl);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function showTyping(){
+      const el = document.createElement("div");
+      el.className = "msg-row bot typing";
+      el.innerHTML = `<div class="avatar">🤖</div><div class="bubble"><div class="text">Thinking<span class="dots">...</span></div></div>`;
+      messagesEl.appendChild(el);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return el;
+    }
+
+    function removeEl(el){ if(el && el.parentNode) el.parentNode.removeChild(el); }
+
+    async function sendToBackend(message){ 
+  const typingEl = showTyping(); 
+ 
+  try { 
+    const res = await fetch("/chat", { 
+      method: "POST", 
+      headers: { 
+        "Content-Type": "application/json" 
+      }, 
+      body: JSON.stringify({ message }) 
+    }); 
+ 
+    if(!res.ok){ 
+      const errText = await res.text().catch(() => ""); 
+      throw new Error(errText || "Network response not ok"); 
+    } 
+ 
+    const data = await res.json(); 
+ 
+    removeEl(typingEl); 
+ 
+    return data.reply || "Sorry, I didn't get that. Try again."; 
+ 
+  } catch(err) { 
+    removeEl(typingEl); 
+    console.error(err); 
+ 
+    return "There was an error contacting the server."; 
+  } 
+}
+    
+
+    composer.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = userInput.value.trim();
+      if(!text) return;
+      appendMessage("user", text);
+      userInput.value = "";
+      const reply = await sendToBackend(text);
+      appendMessage("bot", reply);
+    });
+
+    quickPrompts.addEventListener("click", (e) => {
+      if(e.target.matches(".chip")){
+        userInput.value = e.target.textContent;
+        userInput.focus();
+      }
+    });
+
+    clearBtn.addEventListener("click", () => { messagesEl.innerHTML = ""; });
+  </script>
+</body>
+</html>
